@@ -6,4 +6,4 @@ services:
     restart: unless-stopped
     volumes:
       - ./data:/data
-    # command: ["python", "rss-filter-notify.py", "run", "--suppress-skip-msgs", "--data-dir", "/data", "--interval-hours", "1"]
+    # command: ["python", "rss-filter-notify.py", "run", "--suppress-skip-msgs", "--data-dir", "/data", "--interval-hours", "2"]

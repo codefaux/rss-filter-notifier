@@ -6,12 +6,12 @@ import os
 import random
 import re
 import signal
-import subprocess
 import sys
 import time
 from collections import defaultdict
 from datetime import datetime
 
+import feedparser
 import prettytable
 import requests
 
@@ -127,86 +127,62 @@ def save_cache(cache_file, cache):
     save_json(cache_file, cache)
 
 
-def get_latest_videos(channel_url, playlist_end=None):
-    cmd = [
-        "yt-dlp",
-        "--flat-playlist",
-        "--dump-single-json",
-        "--no-warnings",
-        "--no-check-certificate",
-        channel_url,
-    ]
+# def get_latest_videos(channel_url, playlist_end=None):
+#     cmd = [
+#         "yt-dlp",
+#         "--flat-playlist",
+#         "--dump-single-json",
+#         "--no-warnings",
+#         "--no-check-certificate",
+#         channel_url,
+#     ]
 
-    if playlist_end:
-        cmd[5:5] = ["--playlist-end", str(playlist_end)]
-    if using_netrc:
-        cmd[1:1] = ["--netrc", "--netrc-location", netrc_file]
+#     if playlist_end:
+#         cmd[5:5] = ["--playlist-end", str(playlist_end)]
+#     if using_netrc:
+#         cmd[1:1] = ["--netrc", "--netrc-location", netrc_file]
 
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"{ANSI_RED}yt-dlp error:{ANSI_RESET}", result.stderr)
+#     result = subprocess.run(cmd, capture_output=True, text=True)
+#     if result.returncode != 0:
+#         print(f"{ANSI_RED}yt-dlp error:{ANSI_RESET}", result.stderr)
+#         return [], None
+#     try:
+#         data = json.loads(result.stdout)
+#         return data.get("entries", [])[::-1], data.get("channel") or data.get(
+#             "title"
+#         ) or data.get("uploader")
+#     except json.JSONDecodeError:
+#         print(f"{ANSI_RED}Failed to parse yt-dlp output.{ANSI_RESET}")
+#         if not using_netrc:
+#             print(
+#                 f"{ANSI_YELLOW}Tip: Create a netrc file at {netrc_file} if the video requires login.{ANSI_RESET}"
+#             )
+#         return [], None
+
+
+def get_latest_videos(channel_url: str, playlist_end=None):
+    feed = feedparser.parse(channel_url)
+
+    if feed.bozo:
+        print(f"{ANSI_RED}RSS parse error:{ANSI_RESET}", feed.bozo_exception)
         return [], None
-    try:
-        data = json.loads(result.stdout)
-        return data.get("entries", [])[::-1], data.get("channel") or data.get(
-            "title"
-        ) or data.get("uploader")
-    except json.JSONDecodeError:
-        print(f"{ANSI_RED}Failed to parse yt-dlp output.{ANSI_RESET}")
-        if not using_netrc:
-            print(
-                f"{ANSI_YELLOW}Tip: Create a netrc file at {netrc_file} if the video requires login.{ANSI_RESET}"
-            )
-        return [], None
+
+    entries = feed.entries or []
+
+    if playlist_end is not None:
+        entries = entries[:playlist_end]
+
+    entries = list(reversed(entries))
+
+    channel_title = getattr(feed.feed, "title", None)
+
+    return entries, channel_title
 
 
-def get_video_upload_date(video_url):
-    """Return upload_date in yyyymmdd format from a video URL using yt-dlp."""
-    cmd = [
-        "yt-dlp",
-        "--no-warnings",
-        "--no-check-certificate",
-        "--print",
-        "%(timestamp)s,%(upload_date)s",
-        video_url,
-    ]
-
-    if using_netrc:
-        cmd[1:1] = ["--netrc", "--netrc-location", netrc_file]
-
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        if "premier" in result.stderr.lower():
-            # print(f"{ANSI_BLUE}yt-dlp note: Video marked as premier. Skipping.")
-            return "PREMIER"
-
-        print(
-            f"{ANSI_RED}yt-dlp error ({result.returncode}) while fetching metadata:{ANSI_RESET} {result.stderr.strip()}"
-        )
-        if not using_netrc:
-            print(
-                f"{ANSI_YELLOW}Tip: Create a netrc file at {netrc_file} if the video requires login.{ANSI_RESET}"
-            )
-        return None
-
-    output = result.stdout.strip()
-    if "," not in output:
-        print(f"{ANSI_RED}Unexpected output format from yt-dlp:{ANSI_RESET} {output}")
-        return None
-
-    timestamp_str, upload_date_str = output.split(",", 1)
-
-    try:
-        timestamp = int(timestamp_str)
-        dt = datetime.fromtimestamp(timestamp)
-        dt_str = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-        return dt_str
-    except ValueError:
-        if upload_date_str and re.fullmatch(r"\d{8}", upload_date_str):
-            return upload_date_str
-
-        print(f"{ANSI_RED}Invalid timestamp:{ANSI_RESET} {timestamp_str}")
-        return None
+def get_video_upload_date(video):
+    dt = datetime.strptime(video.get("published"), "%a, %d %b %Y %H:%M:%S %z")
+    dt_str = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt_str
 
 
 def matches_filters(info, criteria):
@@ -418,9 +394,9 @@ def preview_recent_videos(
     for video in videos:
         reason = explain_skip_reason(video, criteria)
         duration_val = video.get("duration")
-        raw_title = video.get("title", "N/A")
+        raw_title = video.get("title") or "N/A"
 
-        video_url = video.get("url", "")
+        video_url = video.get("url") or ""
         modified_url = video_url
 
         if url_regex:
@@ -976,7 +952,7 @@ def run_channel(
                 )
             continue
         if matches_filters(video, criteria):
-            video_url = video["url"]
+            video_url = video.get("url") or video.get("link", "")
             if url_regex:
                 try:
                     pattern, repl = url_regex
@@ -984,20 +960,19 @@ def run_channel(
                 except Exception as e:
                     print(f"{ANSI_RED}Failed applying URL regex:{ANSI_RESET} {e}")
 
-            upload_date = get_video_upload_date(video_url) or video.get(
-                "upload_date", ""
+            upload_date = (
+                get_video_upload_date(video)
+                or video.get("upload_date")
+                or video.get("published")
             )
 
-            if upload_date == "PREMIER":
-                print(f"{ANSI_BLUE}Video marked as premier; ignoring until airdate.")
-            else:
-                message = f"{cname} :: {upload_date} :: {video['title']}\n\n{video_url}"
-                message_queue.append((upload_date, message, dry_run))
-                print(
-                    f"{ANSI_BLUE}Queued notifications for:{ANSI_RESET}  {video_id} -- {video['title']}"
-                )
-                if seen_during_dry_run or not dry_run:
-                    channel_cache.add(video_id)
+            message = f"{cname} :: {upload_date} :: {video['title']}\n\n{video_url}"
+            message_queue.append((upload_date, message, dry_run))
+            print(
+                f"{ANSI_BLUE}Queued notifications for:{ANSI_RESET}  {video_id} -- {video['title']}"
+            )
+            if seen_during_dry_run or not dry_run:
+                channel_cache.add(video_id)
         else:
             if not suppress_skip_msgs:
                 print(

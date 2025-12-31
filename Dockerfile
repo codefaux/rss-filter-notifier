@@ -18,4 +18,4 @@ COPY . /app/
 VOLUME ["/data"]
 
 # Default command
-CMD ["python", "rss-filter-notify.py", "run", "--suppress-skip-msgs", "--data-dir", "/data", "--interval-hours", "1"]
+CMD ["python", "rss-filter-notify.py", "run", "--suppress-skip-msgs", "--data-dir", "/data", "--interval-hours", "2"]
