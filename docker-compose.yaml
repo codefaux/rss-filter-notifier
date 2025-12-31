@@ -1,0 +1,9 @@
+services:
+  rss-notifier:
+    # build: .
+    image: ghcr.io/codefaux/rss-telegram-filter-notifier:latest
+    container_name: rss_notifier
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    # command: ["python", "rss-filter-notify.py", "run", "--suppress-skip-msgs", "--data-dir", "/data", "--interval-hours", "1"]
