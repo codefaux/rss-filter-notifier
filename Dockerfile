@@ -5,14 +5,15 @@ ENV PYTHONUNBUFFERED=1
 # Install essential tools
 RUN apt-get update && apt-get install -y curl ca-certificates && rm -rf /var/lib/apt/lists/*
 
+# Copy application code
+COPY . /app/
+
 # Install Python packages
-RUN pip install requests prettytable
+RUN pip install -r /app/requirements.txt
 
 # Set working directory
 WORKDIR /app
 
-# Copy application code
-COPY . /app/
 
 # Create mount point for data
 VOLUME ["/data"]
