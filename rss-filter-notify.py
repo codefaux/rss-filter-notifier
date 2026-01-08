@@ -9,11 +9,12 @@ import signal
 import sys
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import timezone
 
 import feedparser
 import prettytable
 import requests
+from dateutil import parser as dtparser
 
 # === CONFIGURATION ===
 HAMMER_DELAY_RANGE = (2, 4)  # Seconds between requests
@@ -147,8 +148,11 @@ def get_latest_videos(channel_url: str, playlist_end=None):
 
 
 def get_video_upload_date(video):
-    dt = datetime.strptime(video.get("published"), "%a, %d %b %Y %H:%M:%S %z")
-    dt_str = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    dt_str = (
+        dtparser.parse(video.get("published"))
+        .astimezone(timezone.utc)
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+    )
     return dt_str
 
 
