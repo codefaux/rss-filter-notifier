@@ -172,14 +172,6 @@ def matches_filters(info, criteria):
     if any(word.lower() in description for word in desc_excludes):
         return False
 
-    min_length = criteria.get("min_length_seconds", 0)
-    if min_length and duration < min_length:
-        return False
-
-    max_length = criteria.get("max_length_seconds", 0)
-    if max_length and duration > max_length:
-        return False
-
     return True
 
 
