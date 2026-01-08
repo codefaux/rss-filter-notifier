@@ -362,7 +362,7 @@ def preview_recent_videos(
         reason = explain_skip_reason(video, criteria)
         raw_title = video.get("title") or "N/A"
 
-        video_url = video.get("url") or ""
+        video_url = video.get("url") or video.get("link") or ""
         modified_url = video_url
 
         if url_regex:
@@ -408,6 +408,7 @@ def explain_skip_reason(info, criteria):
 
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
+    url = info.get("url") or info.get("link") or ""
 
     title_includes = criteria.get("title_include", [])
     if title_includes and not any(word.lower() in title for word in title_includes):
@@ -826,7 +827,9 @@ def interactive_edit_channel(channels_file):
                 if videos:
                     print("\nSample URL previews with your regex:")
                     for sample_video in videos:
-                        original_url = sample_video.get("url", "")
+                        original_url = (
+                            sample_video.get("url") or sample_video.get("link") or ""
+                        )
                         modified_url = original_url
                         try:
                             modified_url = re.sub(pattern, replacement, original_url)
