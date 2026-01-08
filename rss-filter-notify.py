@@ -155,6 +155,7 @@ def get_video_upload_date(video):
 def matches_filters(info, criteria):
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
+    url = info.get("url", "")
 
     title_includes = criteria.get("title_include", [])
     if title_includes and not any(word.lower() in title for word in title_includes):
@@ -170,6 +171,14 @@ def matches_filters(info, criteria):
 
     desc_excludes = criteria.get("description_exclude", [])
     if any(word.lower() in description for word in desc_excludes):
+        return False
+
+    url_includes = criteria.get("url_include", [])
+    if url_includes and not any(word.lower() in url for word in url_includes):
+        return False
+
+    url_excludes = criteria.get("url_exclude", [])
+    if any(word in url for word in url_excludes):
         return False
 
     return True
@@ -416,6 +425,14 @@ def explain_skip_reason(info, criteria):
     if any(word.lower() in description for word in desc_excludes):
         reasons.append(f"Description excluded: {desc_excludes}")
 
+    url_includes = criteria.get("url_include", [])
+    if url_includes and not any(word.lower() in url for word in url_includes):
+        reasons.append(f"URL missing: {url_includes}")
+
+    url_excludes = criteria.get("url_exclude", [])
+    if any(word in url for word in url_excludes):
+        reasons.append(f"URL missing: {url_excludes}")
+
     return "\n".join(reasons) if reasons else "Matched"
 
 
@@ -638,6 +655,24 @@ def interactive_add_channel(channels_file):
                 else []
             )
 
+        if input("Filter by URL includes? (y/n): ").strip().lower() == "y":
+            url_includes = input("Enter URL keywords (comma separated): ").strip()
+            criteria["url_include"] = (
+                [word.strip() for word in url_includes.split(",")]
+                if url_includes
+                else []
+            )
+
+        if input("Filter by URL excludes? (y/n): ").strip().lower() == "y":
+            url_excludes = input(
+                "Enter URL exclude keywords (comma separated): "
+            ).strip()
+            criteria["url_exclude"] = (
+                [word.strip() for word in url_excludes.split(",")]
+                if url_excludes
+                else []
+            )
+
         if (
             input("Do you want to set a URL regex replacement? (y/n): ").strip().lower()
             == "y"
@@ -743,6 +778,8 @@ def interactive_edit_channel(channels_file):
             ("title_exclude", list),
             ("description_include", list),
             ("description_exclude", list),
+            ("url_include", list),
+            ("url_exclude", list),
         ]
 
         for field, ftype in fields:
