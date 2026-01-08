@@ -155,7 +155,7 @@ def get_video_upload_date(video):
 def matches_filters(info, criteria):
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
-    url = info.get("url", "")
+    url = info.get("url") or info.get("link") or ""
 
     title_includes = criteria.get("title_include", [])
     if title_includes and not any(word.lower() in title for word in title_includes):
