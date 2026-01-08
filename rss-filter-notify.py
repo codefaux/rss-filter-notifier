@@ -21,8 +21,6 @@ HAMMER_DELAY_RANGE = (2, 4)  # Seconds between requests
 cache_file = ""
 regex_file = ""
 channels_file = ""
-netrc_file = ""
-using_netrc = False
 telegram_dispatch = True
 webhook_dispatch = True
 
@@ -1038,7 +1036,6 @@ if __name__ == "__main__":
     channels_file = os.path.join(data_dir, "channels.json")
     cache_file = os.path.join(data_dir, "seen_videos.json")
     regex_file = os.path.join(data_dir, "regex_presets.json")
-    netrc_file = os.path.join(data_dir, "netrc")
     telegram_dispatch = not args.disable_telegram_dispatch
     webhook_dispatch = not args.disable_webhook_dispatch
 
@@ -1047,12 +1044,6 @@ if __name__ == "__main__":
         sys.exit(0)
 
     config = load_config(config_file)
-    using_netrc = os.path.exists(netrc_file)
-    if not using_netrc:
-        print(
-            f"{ANSI_YELLOW}Tip: Create a netrc file at "
-            f"{netrc_file} if a platform (eg. nebula) requires login.{ANSI_RESET}"
-        )
 
     if args.mode == "add":
         interactive_add_channel(channels_file)
