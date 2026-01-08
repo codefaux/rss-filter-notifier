@@ -416,7 +416,7 @@ def explain_skip_reason(info, criteria):
 
     title_excludes = criteria.get("title_exclude", [])
     if any(word.lower() in title for word in title_excludes):
-        reasons.append(f"Title excluded: {title_excludes}")
+        reasons.append(f"Title contains: {title_excludes}")
 
     desc_includes = criteria.get("description_include", [])
     if desc_includes and not any(word.lower() in description for word in desc_includes):
@@ -424,7 +424,7 @@ def explain_skip_reason(info, criteria):
 
     desc_excludes = criteria.get("description_exclude", [])
     if any(word.lower() in description for word in desc_excludes):
-        reasons.append(f"Description excluded: {desc_excludes}")
+        reasons.append(f"Description contains: {desc_excludes}")
 
     url_includes = criteria.get("url_include", [])
     if url_includes and not any(word.lower() in url for word in url_includes):
@@ -432,7 +432,7 @@ def explain_skip_reason(info, criteria):
 
     url_excludes = criteria.get("url_exclude", [])
     if any(word in url for word in url_excludes):
-        reasons.append(f"URL missing: {url_excludes}")
+        reasons.append(f"URL contains: {url_excludes}")
 
     return "\n".join(reasons) if reasons else "Matched"
 
