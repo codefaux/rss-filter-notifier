@@ -625,6 +625,8 @@ def interactive_add_channel(channels_file):
                 if title_includes
                 else []
             )
+        else:
+            criteria["title_include"] = []
 
         if input("Filter by title excludes? (y/n): ").strip().lower() == "y":
             title_excludes = input(
@@ -635,6 +637,8 @@ def interactive_add_channel(channels_file):
                 if title_excludes
                 else []
             )
+        else:
+            criteria["title_exclude"] = []
 
         if input("Filter by description includes? (y/n): ").strip().lower() == "y":
             desc_includes = input(
@@ -645,6 +649,8 @@ def interactive_add_channel(channels_file):
                 if desc_includes
                 else []
             )
+        else:
+            criteria["description_include"] = []
 
         if input("Filter by description excludes? (y/n): ").strip().lower() == "y":
             desc_excludes = input(
@@ -655,6 +661,8 @@ def interactive_add_channel(channels_file):
                 if desc_excludes
                 else []
             )
+        else:
+            criteria["description_exclude"] = []
 
         if input("Filter by URL includes? (y/n): ").strip().lower() == "y":
             url_includes = input("Enter URL keywords (comma separated): ").strip()
@@ -663,6 +671,8 @@ def interactive_add_channel(channels_file):
                 if url_includes
                 else []
             )
+        else:
+            criteria["url_include"] = []
 
         if input("Filter by URL excludes? (y/n): ").strip().lower() == "y":
             url_excludes = input(
@@ -673,6 +683,8 @@ def interactive_add_channel(channels_file):
                 if url_excludes
                 else []
             )
+        else:
+            criteria["url_exclude"] = []
 
         if (
             input("Do you want to set a URL regex replacement? (y/n): ").strip().lower()
