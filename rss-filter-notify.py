@@ -705,15 +705,15 @@ def interactive_edit_channel(channels_file):
         print("Invalid selection.")
         return
 
-    url = channel.get("url")
+    channel_url = channel.get("url")
     criteria = channel.get("criteria", {})
     playlist_end = channel.get("playlist_end", 25)
     current_regex = channel.get("url_regex")
 
-    print(f"\nEditing: {url}")
+    print(f"\nEditing: {channel_url}")
 
     videos, discarded = preview_recent_videos(
-        url, criteria, playlist_end, current_regex
+        channel_url, criteria, playlist_end, current_regex
     )
     print_channel_settings(channel)
 
@@ -813,7 +813,7 @@ def interactive_edit_channel(channels_file):
         elif action == "c":
             channel["url_regex"] = None
 
-        preview_recent_videos(url, criteria, playlist_end, current_regex)
+        preview_recent_videos(channel_url, criteria, playlist_end, current_regex)
         print_channel_settings(channel)
 
         confirm = (
@@ -861,18 +861,18 @@ def run_all_channels(
 def run_channel(
     channel, dry_run=False, suppress_skip_msgs=False, seen_during_dry_run=False
 ):
-    url = channel.get("url")
+    channel_url = channel.get("url")
     criteria = channel.get("criteria", {})
     playlist_end = channel.get("playlist_end", 25)
     url_regex = channel.get("url_regex")
     seen_videos = load_cache(cache_file)
 
-    if not url:
+    if not channel_url:
         return
 
-    print(f"{ANSI_GREEN}Checking channel:{ANSI_RESET} {url}")
-    videos, cname = get_latest_videos(url, playlist_end=playlist_end)
-    channel_cache = set(seen_videos.get(url, []))
+    print(f"{ANSI_GREEN}Checking channel:{ANSI_RESET} {channel_url}")
+    videos, cname = get_latest_videos(channel_url, playlist_end=playlist_end)
+    channel_cache = set(seen_videos.get(channel_url, []))
 
     for video in videos:
         video_id = video["id"]
@@ -910,7 +910,7 @@ def run_channel(
                     f"{ANSI_YELLOW}Not matched:{ANSI_RESET} {video_id} -- {ANSI_GREY}{video['title']}{ANSI_RESET}"
                 )
 
-    seen_videos[url] = list(channel_cache)
+    seen_videos[channel_url] = list(channel_cache)
     save_cache(cache_file, seen_videos)
     return
 
