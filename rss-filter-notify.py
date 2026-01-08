@@ -127,39 +127,6 @@ def save_cache(cache_file, cache):
     save_json(cache_file, cache)
 
 
-# def get_latest_videos(channel_url, playlist_end=None):
-#     cmd = [
-#         "yt-dlp",
-#         "--flat-playlist",
-#         "--dump-single-json",
-#         "--no-warnings",
-#         "--no-check-certificate",
-#         channel_url,
-#     ]
-
-#     if playlist_end:
-#         cmd[5:5] = ["--playlist-end", str(playlist_end)]
-#     if using_netrc:
-#         cmd[1:1] = ["--netrc", "--netrc-location", netrc_file]
-
-#     result = subprocess.run(cmd, capture_output=True, text=True)
-#     if result.returncode != 0:
-#         print(f"{ANSI_RED}yt-dlp error:{ANSI_RESET}", result.stderr)
-#         return [], None
-#     try:
-#         data = json.loads(result.stdout)
-#         return data.get("entries", [])[::-1], data.get("channel") or data.get(
-#             "title"
-#         ) or data.get("uploader")
-#     except json.JSONDecodeError:
-#         print(f"{ANSI_RED}Failed to parse yt-dlp output.{ANSI_RESET}")
-#         if not using_netrc:
-#             print(
-#                 f"{ANSI_YELLOW}Tip: Create a netrc file at {netrc_file} if the video requires login.{ANSI_RESET}"
-#             )
-#         return [], None
-
-
 def get_latest_videos(channel_url: str, playlist_end=None):
     feed = feedparser.parse(channel_url)
 
@@ -188,7 +155,6 @@ def get_video_upload_date(video):
 def matches_filters(info, criteria):
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
-    duration = info.get("duration", 0)
 
     includes = criteria.get("title_include", [])
     if includes and not any(word.lower() in title for word in includes):
@@ -383,9 +349,9 @@ def preview_recent_videos(
     table = prettytable.PrettyTable()
 
     if skip_result:
-        table.field_names = ["Title", "Duration", "URL"]
+        table.field_names = ["Title", "URL"]
     else:
-        table.field_names = ["Title", "Duration", "Result", "URL"]
+        table.field_names = ["Title", "Result", "URL"]
 
     table.max_width["URL"] = 60
     table.max_width["Title"] = 70
@@ -393,7 +359,6 @@ def preview_recent_videos(
 
     for video in videos:
         reason = explain_skip_reason(video, criteria)
-        duration_val = video.get("duration")
         raw_title = video.get("title") or "N/A"
 
         video_url = video.get("url") or ""
@@ -406,18 +371,12 @@ def preview_recent_videos(
             except Exception as e:
                 modified_url = f"Regex error: {e}"
 
-        if duration_val:
-            duration_str = f"{duration_val}s"
-        else:
-            duration_str = "N/A"
-
         title_lines = [raw_title[i : i + 60] for i in range(0, len(raw_title), 60)]
 
         if reason == "Matched" and not skip_result:
             colored_title_lines = [
                 f"{ANSI_GREEN}{line}{ANSI_RESET}" for line in title_lines
             ]
-            colored_duration = f"{ANSI_GREEN}{duration_str}{ANSI_RESET}"
         else:
             if "title" in reason.lower() and not skip_result:
                 colored_title_lines = [
@@ -425,13 +384,6 @@ def preview_recent_videos(
                 ]
             else:
                 colored_title_lines = title_lines
-
-            if (
-                "short" in reason.lower() or "long" in reason.lower()
-            ) and not skip_result:
-                colored_duration = f"{ANSI_RED}{duration_str}{ANSI_RESET}"
-            else:
-                colored_duration = duration_str
 
         color_title = "\n".join(colored_title_lines)
 
@@ -441,9 +393,9 @@ def preview_recent_videos(
             url_display = f"{video_url}"
 
         if skip_result:
-            table.add_row([color_title, colored_duration, url_display])
+            table.add_row([color_title, url_display])
         else:
-            table.add_row([color_title, colored_duration, reason, url_display])
+            table.add_row([color_title, reason, url_display])
 
     print("\nRecent videos analysis:")
     print(table)
@@ -455,7 +407,6 @@ def explain_skip_reason(info, criteria):
 
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
-    duration = info.get("duration", 0)
 
     includes = criteria.get("title_include", [])
     if includes and not any(word.lower() in title for word in includes):
@@ -472,14 +423,6 @@ def explain_skip_reason(info, criteria):
     desc_excludes = criteria.get("description_exclude", [])
     if any(word.lower() in description for word in desc_excludes):
         reasons.append(f"Description excluded: {desc_excludes}")
-
-    min_length = criteria.get("min_length_seconds", 0)
-    if min_length and duration < min_length:
-        reasons.append(f"Too short ({duration}s)")
-
-    max_length = criteria.get("max_length_seconds", 0)
-    if max_length and duration > max_length:
-        reasons.append(f"Too long ({duration}s)")
 
     return "\n".join(reasons) if reasons else "Matched"
 
@@ -697,14 +640,6 @@ def interactive_add_channel(channels_file):
                 else []
             )
 
-        if input("Set minimum length (seconds)? (y/n): ").strip().lower() == "y":
-            min_length = int(input("Enter minimum length in seconds: ").strip())
-            criteria["min_length_seconds"] = min_length
-
-        if input("Set maximum length (seconds)? (y/n): ").strip().lower() == "y":
-            max_length = int(input("Enter maximum length in seconds: ").strip())
-            criteria["max_length_seconds"] = max_length
-
         if (
             input("Do you want to set a URL regex replacement? (y/n): ").strip().lower()
             == "y"
@@ -810,8 +745,6 @@ def interactive_edit_channel(channels_file):
             ("title_exclude", list),
             ("description_include", list),
             ("description_exclude", list),
-            ("min_length_seconds", int),
-            ("max_length_seconds", int),
         ]
 
         for field, ftype in fields:
