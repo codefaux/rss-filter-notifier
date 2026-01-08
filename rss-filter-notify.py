@@ -156,12 +156,12 @@ def matches_filters(info, criteria):
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
 
-    includes = criteria.get("title_include", [])
-    if includes and not any(word.lower() in title for word in includes):
+    title_includes = criteria.get("title_include", [])
+    if title_includes and not any(word.lower() in title for word in title_includes):
         return False
 
-    excludes = criteria.get("title_exclude", [])
-    if any(word.lower() in title for word in excludes):
+    title_excludes = criteria.get("title_exclude", [])
+    if any(word.lower() in title for word in title_excludes):
         return False
 
     desc_includes = criteria.get("description_include", [])
@@ -408,13 +408,13 @@ def explain_skip_reason(info, criteria):
     title = info.get("title", "").lower()
     description = info.get("description", "").lower()
 
-    includes = criteria.get("title_include", [])
-    if includes and not any(word.lower() in title for word in includes):
-        reasons.append(f"Title missing: {includes}")
+    title_includes = criteria.get("title_include", [])
+    if title_includes and not any(word.lower() in title for word in title_includes):
+        reasons.append(f"Title missing: {title_includes}")
 
-    excludes = criteria.get("title_exclude", [])
-    if any(word.lower() in title for word in excludes):
-        reasons.append(f"Title excluded: {excludes}")
+    title_excludes = criteria.get("title_exclude", [])
+    if any(word.lower() in title for word in title_excludes):
+        reasons.append(f"Title excluded: {title_excludes}")
 
     desc_includes = criteria.get("description_include", [])
     if desc_includes and not any(word.lower() in description for word in desc_includes):
@@ -609,15 +609,21 @@ def interactive_add_channel(channels_file):
 
     while True:
         if input("Filter by title includes? (y/n): ").strip().lower() == "y":
-            includes = input("Enter title keywords (comma separated): ").strip()
+            title_includes = input("Enter title keywords (comma separated): ").strip()
             criteria["title_include"] = (
-                [word.strip() for word in includes.split(",")] if includes else []
+                [word.strip() for word in title_includes.split(",")]
+                if title_includes
+                else []
             )
 
         if input("Filter by title excludes? (y/n): ").strip().lower() == "y":
-            excludes = input("Enter title exclude keywords (comma separated): ").strip()
+            title_excludes = input(
+                "Enter title exclude keywords (comma separated): "
+            ).strip()
             criteria["title_exclude"] = (
-                [word.strip() for word in excludes.split(",")] if excludes else []
+                [word.strip() for word in title_excludes.split(",")]
+                if title_excludes
+                else []
             )
 
         if input("Filter by description includes? (y/n): ").strip().lower() == "y":
